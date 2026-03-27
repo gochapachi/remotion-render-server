@@ -47,6 +47,7 @@ app.post('/render', upload.array('assets', 20), async (req, res) => {
         const jobId = (req as any).jobId || uuidv4();
         const {
             code,
+            files,
             compositionId = 'Scene',
             width = 1920,
             height = 1080,
@@ -54,14 +55,24 @@ app.post('/render', upload.array('assets', 20), async (req, res) => {
             durationInFrames = 300
         } = req.body;
 
-        if (!code) {
-            return res.status(400).json({ error: 'Missing required field: code (React/TSX source)' });
+        let parsedFiles: { filename: string; code: string }[] | undefined = undefined;
+        try {
+            if (files) {
+                parsedFiles = typeof files === 'string' ? JSON.parse(files) : files;
+            }
+        } catch (e) {
+            return res.status(400).json({ error: 'Invalid files array format (must be JSON string if sent via FormData)' });
+        }
+
+        if (!code && (!parsedFiles || parsedFiles.length === 0)) {
+            return res.status(400).json({ error: 'Missing required field: either code (string) or files (array of {filename, code})' });
         }
 
         // Parse numeric values (they come as strings from form data)
         const config = {
             jobId,
             code,
+            files: parsedFiles,
             compositionId: String(compositionId),
             width: Number(width),
             height: Number(height),
@@ -110,11 +121,17 @@ app.get('/download/:jobId', (req, res) => {
 // Dry-run compilation check of TSX code
 app.post('/validate', async (req, res) => {
     try {
-        const { code } = req.body;
-        if (!code) {
-            return res.status(400).json({ error: 'Missing required field: code' });
+        const { code, files } = req.body;
+
+        let parsedFiles: { filename: string; code: string }[] | undefined = undefined;
+        if (files) {
+            parsedFiles = typeof files === 'string' ? JSON.parse(files) : files;
         }
-        const result = await validateCode(code);
+
+        if (!code && (!parsedFiles || parsedFiles.length === 0)) {
+            return res.status(400).json({ error: 'Missing required field: either code or files array' });
+        }
+        const result = await validateCode(code, parsedFiles);
         res.json(result);
     } catch (err: any) {
         res.status(500).json({ error: err.message });

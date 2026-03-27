@@ -33,7 +33,8 @@ function updateJob(jobId: string, update: Partial<JobStatus>) {
 // ─── Render Configuration ────────────────────────────────────
 interface RenderConfig {
     jobId: string;
-    code: string;
+    code?: string;
+    files?: { filename: string; code: string }[];
     compositionId: string;
     width: number;
     height: number;
@@ -129,20 +130,36 @@ export async function renderJob(config: RenderConfig): Promise<void> {
             }
         }
 
-        // Write the Root.tsx
-        const rootCode = generateRootTsx(compositionId, width, height, fps, durationInFrames);
-        fs.writeFileSync(path.join(srcDir, 'Root.tsx'), rootCode, 'utf-8');
+        // Write the code files
+        if (config.files && config.files.length > 0) {
+            for (const file of config.files) {
+                const safeName = path.basename(file.filename);
+                fs.writeFileSync(path.join(srcDir, safeName), file.code, 'utf-8');
+            }
+            // Write an index.ts entry point that imports from Main.tsx
+            fs.writeFileSync(path.join(srcDir, 'index.ts'), `
+import { registerRoot } from 'remotion';
+import { RemotionRoot } from './Main';
+registerRoot(RemotionRoot);
+`, 'utf-8');
+        } else if (config.code) {
+            // Write the Root.tsx (Legacy single-file mode)
+            const rootCode = generateRootTsx(compositionId, width, height, fps, durationInFrames);
+            fs.writeFileSync(path.join(srcDir, 'Root.tsx'), rootCode, 'utf-8');
 
-        // Write the Scene.tsx (AI-generated code)
-        const sceneCode = wrapSceneCode(code);
-        fs.writeFileSync(path.join(srcDir, 'Scene.tsx'), sceneCode, 'utf-8');
+            // Write the Scene.tsx (AI-generated code)
+            const sceneCode = wrapSceneCode(config.code);
+            fs.writeFileSync(path.join(srcDir, 'Scene.tsx'), sceneCode, 'utf-8');
 
-        // Write an index.ts entry point for Remotion
-        fs.writeFileSync(path.join(srcDir, 'index.ts'), `
+            // Write an index.ts entry point for Remotion
+            fs.writeFileSync(path.join(srcDir, 'index.ts'), `
 import { registerRoot } from 'remotion';
 import { RemotionRoot } from './Root';
 registerRoot(RemotionRoot);
 `, 'utf-8');
+        } else {
+            throw new Error('Must provide either code string or files array');
+        }
 
         // Write a tsconfig for the job
         fs.writeFileSync(path.join(jobDir, 'tsconfig.json'), JSON.stringify({
@@ -256,21 +273,35 @@ export function downloadJob(jobId: string): { filePath: string; filename: string
 }
 
 // ─── Validate Code (dry compile check) ───────────────────────
-export async function validateCode(code: string): Promise<{ valid: boolean; errors?: string[] }> {
+export async function validateCode(code?: string, files?: { filename: string; code: string }[]): Promise<{ valid: boolean; errors?: string[] }> {
     const tempId = `validate-${uuidv4()}`;
     const tempDir = path.join(RENDERS_DIR, tempId, 'src');
 
     try {
         fs.mkdirSync(tempDir, { recursive: true });
 
-        const sceneCode = wrapSceneCode(code);
-        fs.writeFileSync(path.join(tempDir, 'Scene.tsx'), sceneCode, 'utf-8');
-        fs.writeFileSync(path.join(tempDir, 'Root.tsx'), generateRootTsx('Validate', 1920, 1080, 30, 150), 'utf-8');
-        fs.writeFileSync(path.join(tempDir, 'index.ts'), `
+        if (files && files.length > 0) {
+            for (const file of files) {
+                const safeName = path.basename(file.filename);
+                fs.writeFileSync(path.join(tempDir, safeName), file.code, 'utf-8');
+            }
+            fs.writeFileSync(path.join(tempDir, 'index.ts'), `
+import { registerRoot } from 'remotion';
+import { RemotionRoot } from './Main';
+registerRoot(RemotionRoot);
+`, 'utf-8');
+        } else if (code) {
+            const sceneCode = wrapSceneCode(code);
+            fs.writeFileSync(path.join(tempDir, 'Scene.tsx'), sceneCode, 'utf-8');
+            fs.writeFileSync(path.join(tempDir, 'Root.tsx'), generateRootTsx('Validate', 1920, 1080, 30, 150), 'utf-8');
+            fs.writeFileSync(path.join(tempDir, 'index.ts'), `
 import { registerRoot } from 'remotion';
 import { RemotionRoot } from './Root';
 registerRoot(RemotionRoot);
 `, 'utf-8');
+        } else {
+            return { valid: false, errors: ['No code or files provided'] };
+        }
 
         // Write tsconfig for the temp project
         const tempRoot = path.join(RENDERS_DIR, tempId);
