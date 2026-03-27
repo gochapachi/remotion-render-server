@@ -1,0 +1,6 @@
+node_modules
+dist
+renders
+exports
+.git
+*.md

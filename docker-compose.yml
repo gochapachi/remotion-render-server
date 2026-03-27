@@ -1,0 +1,40 @@
+# ──────────────────────────────────────────────────────────────
+# Remotion Render Server — Docker Compose for Coolify
+# ──────────────────────────────────────────────────────────────
+# Deploy this via Coolify as a Docker Compose service
+# Set domain to: https://remotion.anagataitsolutions.in
+# ──────────────────────────────────────────────────────────────
+
+services:
+  remotion-render-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3100:3100"
+    environment:
+      - PORT=3100
+      - MAX_RENDER_TIME=600
+      - NODE_ENV=production
+    volumes:
+      - renders_data:/app/renders
+      - exports_data:/app/exports
+    deploy:
+      resources:
+        limits:
+          memory: 6G
+          cpus: "4"
+        reservations:
+          memory: 4G
+          cpus: "2"
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:3100/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  renders_data:
+  exports_data:
