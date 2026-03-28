@@ -1,0 +1,1275 @@
+{
+  "name": "AI video animation generator v2",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "generate-video",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "d530d79d-3f18-4b93-ab7d-920f50a1f7e1",
+      "name": "Receive Prompt",
+      "position": [
+        -16384,
+        8752
+      ],
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "webhookId": "af283c73-5a84-4d96-a544-eb13a1fb73b2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "prompt",
+              "type": "string",
+              "value": "={{ $json.prompt }}"
+            },
+            {
+              "id": "a2",
+              "name": "brand",
+              "type": "string",
+              "value": "={{ $json.brand }}"
+            },
+            {
+              "id": "a3",
+              "name": "duration",
+              "type": "number",
+              "value": "={{ $json.duration }}"
+            },
+            {
+              "id": "a4",
+              "name": "width",
+              "type": "number",
+              "value": "={{ $json.width }}"
+            },
+            {
+              "id": "a5",
+              "name": "height",
+              "type": "number",
+              "value": "={{ $json.height }}"
+            },
+            {
+              "id": "a6",
+              "name": "fps",
+              "type": "number",
+              "value": "={{ $json.fps }}"
+            },
+            {
+              "id": "a7",
+              "name": "durationInFrames",
+              "type": "number",
+              "value": "={{ ($json.duration || 10) * ($json.fps || 30) }}"
+            },
+            {
+              "id": "a8",
+              "name": "retryCount",
+              "type": "number",
+              "value": 0
+            },
+            {
+              "id": "a9",
+              "name": "renderServerUrl",
+              "type": "string",
+              "value": "https://remotion.anagataitsolutions.in"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "719e219a-f600-41b2-99f2-cc036dc4ab2d",
+      "name": "Set Defaults",
+      "position": [
+        -16160,
+        8752
+      ],
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse the structured output from the AI Generate Script agent\nlet agentOutput;\n\nif ($input.all()[0].json.output) {\n    agentOutput = $input.all()[0].json.output;\n} else if ($input.all()[0].json.text) {\n    agentOutput = $input.all()[0].json.text;\n} else {\n    agentOutput = $input.all()[0].json;\n}\n\nconst script = typeof agentOutput === 'string' ? JSON.parse(agentOutput) : agentOutput;\nconst prev = $('Set Defaults').first().json;\n\nreturn [{\n    json: {\n        ...prev,\n        script: script,\n        scriptRaw: typeof agentOutput === 'string' ? agentOutput : JSON.stringify(agentOutput)\n    }\n}];"
+      },
+      "id": "cce72339-1151-4731-b7bf-3d7d25757e45",
+      "name": "Parse Script",
+      "position": [
+        -15488,
+        8752
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Set Defaults').item.json.renderServerUrl }}/render",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"files\": {{ JSON.stringify($json.files) }},\n  \"compositionId\": \"MainVideo\",\n  \"width\": {{ $('Set Defaults').first().json.width }},\n  \"height\": {{ $('Set Defaults').first().json.height }},\n  \"fps\": {{ $('Set Defaults').first().json.fps }},\n  \"durationInFrames\": {{ $('Set Defaults').first().json.durationInFrames }}\n}\n",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "a99a32b4-ea5f-4948-ab7c-e2a479cd1a61",
+      "name": "Submit Render",
+      "position": [
+        -14000,
+        8528
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b1",
+              "name": "jobId",
+              "type": "string",
+              "value": "={{ $json.jobId }}"
+            },
+            {
+              "id": "b2",
+              "name": "renderServerUrl",
+              "type": "string",
+              "value": "={{ $('Set Defaults').first().json.renderServerUrl }}"
+            },
+            {
+              "id": "b3",
+              "name": "retryCount",
+              "type": "number",
+              "value": "={{ $('Set Defaults').first().json.retryCount }}"
+            },
+            {
+              "id": "b4",
+              "name": "files",
+              "type": "string",
+              "value": "={{ $('Parse Main').first().json.files }}"
+            },
+            {
+              "id": "b5",
+              "name": "width",
+              "type": "number",
+              "value": "={{ $('Set Defaults').first().json.width }}"
+            },
+            {
+              "id": "b6",
+              "name": "height",
+              "type": "number",
+              "value": "={{ $('Set Defaults').first().json.height }}"
+            },
+            {
+              "id": "b7",
+              "name": "fps",
+              "type": "number",
+              "value": "={{ $('Set Defaults').first().json.fps }}"
+            },
+            {
+              "id": "b8",
+              "name": "durationInFrames",
+              "type": "number",
+              "value": "={{ $('Set Defaults').first().json.durationInFrames }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b86ab443-921f-4c6f-bce4-abd5f8fbf502",
+      "name": "Save Job",
+      "position": [
+        -13776,
+        8528
+      ],
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "amount": 60
+      },
+      "id": "9e4f337e-f70d-42f6-8d1e-d538e61cd013",
+      "name": "Wait",
+      "position": [
+        -13552,
+        8528
+      ],
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "webhookId": "aa02ab09-b94e-4e95-b9c1-999df469c8e0"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.renderServerUrl }}/status/{{ $json.jobId }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "ea467b67-c386-4c98-b1d3-42312145a083",
+      "name": "Check Status",
+      "position": [
+        -13296,
+        8528
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "rendering",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "0c1a13a8-2a10-44a9-9041-9f57857b4975"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "rendering"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "e7ea7837-b2fd-4829-b514-d969fe0ce7a4",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "done",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "done"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "709e9044-7177-4da4-ba2e-358db20f111f",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "error",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "error"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "eb6d1442-0b6f-45cc-9b6b-aacc24dc1e47",
+      "name": "Route Status",
+      "position": [
+        -13040,
+        8512
+      ],
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1",
+              "name": "jobId",
+              "type": "string",
+              "value": "={{ $('Save Job').first().json.jobId }}"
+            },
+            {
+              "id": "d2",
+              "name": "renderServerUrl",
+              "type": "string",
+              "value": "={{ $('Save Job').first().json.renderServerUrl }}"
+            },
+            {
+              "id": "d3",
+              "name": "retryCount",
+              "type": "number",
+              "value": "={{ $('Save Job').first().json.retryCount }}"
+            },
+            {
+              "id": "d4",
+              "name": "reactCode",
+              "type": "string",
+              "value": "={{ $('Save Job').first().json.reactCode }}"
+            },
+            {
+              "id": "d5",
+              "name": "width",
+              "type": "number",
+              "value": "={{ $('Save Job').first().json.width }}"
+            },
+            {
+              "id": "d6",
+              "name": "height",
+              "type": "number",
+              "value": "={{ $('Save Job').first().json.height }}"
+            },
+            {
+              "id": "d7",
+              "name": "fps",
+              "type": "number",
+              "value": "={{ $('Save Job').first().json.fps }}"
+            },
+            {
+              "id": "d8",
+              "name": "durationInFrames",
+              "type": "number",
+              "value": "={{ $('Save Job').first().json.durationInFrames }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d6a2e87e-58a6-4698-a88c-256c0dadc106",
+      "name": "Loop Back",
+      "position": [
+        -12864,
+        8144
+      ],
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $('Save Job').first().json.retryCount }}",
+              "value2": 3
+            }
+          ]
+        }
+      },
+      "id": "3f03155a-3a5e-4f31-9aef-2cf8c2bc2886",
+      "name": "Can Retry",
+      "position": [
+        -12736,
+        8928
+      ],
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract the fixed code from the structured output\nlet agentOutput;\n\nif ($input.all()[0].json.output) {\n    agentOutput = $input.all()[0].json.output;\n} else if ($input.all()[0].json.text) {\n    agentOutput = $input.all()[0].json.text;\n} else {\n    agentOutput = $input.all()[0].json;\n}\n\nconst parsed = typeof agentOutput === 'string' ? JSON.parse(agentOutput) : agentOutput;\nlet code = parsed.reactCode || parsed.code || \"\";\n\ncode = code.replace(/^```(?:tsx|typescript|jsx|ts)?\\n?/gm, '');\ncode = code.replace(/```$/gm, '');\ncode = code.trim();\n\nconst prev = $('Save Job').first().json;\n\nreturn [{\n    json: {\n        renderServerUrl: prev.renderServerUrl,\n        reactCode: code,\n        width: prev.width,\n        height: prev.height,\n        fps: prev.fps,\n        durationInFrames: prev.durationInFrames,\n        retryCount: (prev.retryCount || 0) + 1\n    }\n}];"
+      },
+      "id": "7ce60e52-b5a6-405f-bcac-535b613a0b87",
+      "name": "Extract Fix",
+      "position": [
+        -12080,
+        8800
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.renderServerUrl }}/render",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"code\": {{ JSON.stringify($json.reactCode) }},\n  \"compositionId\": \"Scene\",\n  \"width\": {{ $json.width }},\n  \"height\": {{ $json.height }},\n  \"fps\": {{ $json.fps }},\n  \"durationInFrames\": {{ $json.durationInFrames }}\n}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "dc8a4210-acda-4e27-a38e-cad58fcb5b9f",
+      "name": "Resubmit Render",
+      "position": [
+        -11856,
+        8816
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1",
+              "name": "jobId",
+              "type": "string",
+              "value": "={{ $json.jobId }}"
+            },
+            {
+              "id": "f2",
+              "name": "renderServerUrl",
+              "type": "string",
+              "value": "={{ $('Extract Fix').first().json.renderServerUrl }}"
+            },
+            {
+              "id": "f3",
+              "name": "retryCount",
+              "type": "number",
+              "value": "={{ $('Extract Fix').first().json.retryCount }}"
+            },
+            {
+              "id": "f4",
+              "name": "reactCode",
+              "type": "string",
+              "value": "={{ $('Extract Fix').first().json.reactCode }}"
+            },
+            {
+              "id": "f5",
+              "name": "width",
+              "type": "number",
+              "value": "={{ $('Extract Fix').first().json.width }}"
+            },
+            {
+              "id": "f6",
+              "name": "height",
+              "type": "number",
+              "value": "={{ $('Extract Fix').first().json.height }}"
+            },
+            {
+              "id": "f7",
+              "name": "fps",
+              "type": "number",
+              "value": "={{ $('Extract Fix').first().json.fps }}"
+            },
+            {
+              "id": "f8",
+              "name": "durationInFrames",
+              "type": "number",
+              "value": "={{ $('Extract Fix').first().json.durationInFrames }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bf5770aa-3bda-40ae-90eb-5eb7c23428e0",
+      "name": "Update Job",
+      "position": [
+        -11488,
+        9232
+      ],
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Save Job').first().json.renderServerUrl }}/download/{{ $('Save Job').first().json.jobId }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "id": "98e2a230-d836-40bf-a63f-30f4dcc61b87",
+      "name": "Download MP4",
+      "position": [
+        -12304,
+        8528
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"success\": true,\n  \"message\": \"Video generated successfully\",\n  \"jobId\": \"{{ $('Save Job').first().json.jobId }}\"\n}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "c31169b9-0914-437e-9782-91614aa845d1",
+      "name": "Send Response",
+      "position": [
+        -11968,
+        8528
+      ],
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "={{ $('Save Job').first().json.renderServerUrl }}/cleanup/{{ $('Save Job').first().json.jobId }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "061a98bc-122c-4faf-b030-7000f7b32d2f",
+      "name": "Cleanup",
+      "position": [
+        -11648,
+        8528
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"success\": false,\n  \"message\": \"Video generation failed after 3 retries\"\n}",
+        "options": {
+          "responseCode": 500
+        }
+      },
+      "id": "e0c059cd-076c-4815-a191-ab3bf02ad5e6",
+      "name": "Fail Response",
+      "position": [
+        -12448,
+        9200
+      ],
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3-flash-preview",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -15872,
+        9184
+      ],
+      "id": "6efebe00-efaa-47be-8d8f-f3d4960b4043",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "p0VinvGfRPPCMBD2",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=\"Create a {{ $json.duration }}-second motion graphics video script for: {{ $json.brand }} - {{ $json.prompt }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are a creative director for motion graphics videos. Output JSON with: title, scenes array, colorPalette, fontFamily, totalDurationSeconds."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -15936,
+        8752
+      ],
+      "id": "bcae087d-5b23-428c-bdaa-953b42df62d6",
+      "name": "AI Generate Script"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3-flash-preview",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -12416,
+        9024
+      ],
+      "id": "24c65f5a-b1d0-4554-b49f-dea3a4f4dd65",
+      "name": "Google Gemini Chat Model2",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "p0VinvGfRPPCMBD2",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Error: {{ $json.error }}\\n\\nCode:\\n{{ $('Save Job').first().json.reactCode }}\\n\\nFix and output ONLY raw TSX.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are an Elite React Video Composer debugger. \nThe user is providing you with a JSON array of React files (`files: [{filename: string, code: string}]`) that failed to compile, along with the TypeScript compilation error.\nIdentify which file has the error, fix the error, and return the ENTIRE updated `files` JSON array exactly as before but with your corrections applied. Output ONLY the JSON array."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -12416,
+        8784
+      ],
+      "id": "86f6c452-6a7a-4905-bf1c-a87e16376ce6",
+      "name": "AI Fix Code"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"title\": \"Video Title\",\n  \"scenes\": [\n    {\n      \"id\": \"scene_1\",\n      \"description\": \"Visual description\",\n      \"durationSeconds\": 5,\n      \"visualElements\": [\"element1\"],\n      \"transition\": \"fade\",\n      \"backgroundColor\": \"#000000\",\n      \"textContent\": \"Text to display\"\n    }\n  ],\n  \"colorPalette\": [\"#FFFFFF\"],\n  \"fontFamily\": \"Inter\",\n  \"totalDurationSeconds\": 10\n}",
+        "autoFix": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -15744,
+        8976
+      ],
+      "id": "9481d5ef-2247-4ae6-bf61-9612d9d4ac02",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"reactCode\": \"export const Scene: React.FC = () => { return <AbsoluteFill></AbsoluteFill>; }\",\n  \"fixedErrors\": [\"Fixed import statements\", \"Fixed syntax errors\"]\n}",
+        "autoFix": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -12256,
+        8976
+      ],
+      "id": "d0b03664-13d3-43fa-b029-4a65f944d32f",
+      "name": "Structured Output Parser2"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "ccae88c3-58c4-4081-99a4-b660cf73104e",
+      "name": "Scene Loop",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -15040,
+        8752
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-1",
+              "name": "sceneData",
+              "value": "={{ $json.scenes }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "68d1e474-fc88-437e-a5ec-4796d24c50d2",
+      "name": "Set Current Scene",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -14736,
+        8992
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.sceneData }}",
+        "options": {
+          "systemMessage": "=You are an Elite React Motion Graphics Developer.\nYour task is to generate a SINGLE React component representing a specific scene in a Remotion video.\nYou will be provided with:\n1. The global video script configuration (color palette, fonts).\n2. The specific scene details (description, duration, visual elements, assets).\n\nOutput ONLY pure, raw TypeScript/React code (TSX). Do not use Markdown formatting or include any conversational text.\n\nRequirements:\n- Set up a default export OR `export const SceneComponent: React.FC = () => { ... }`\n- Use `useCurrentFrame()`, `interpolate()`, and `spring()` from 'remotion' for all animations.\n- Use `<AbsoluteFill>` for layout.\n- Styling should use inline styles with the provided color palette.\n- Do not import other local files.\n- Treat the scene starting at frame 0. Do NOT try to offset the animations globally; the Main composer wrapper will sequence this scene.\n- Create polished, premium, glassmorphic or dynamic backgrounds. Animate texts with elegant reveals.\\n\\nCRITICAL: You MUST output the code wrapped in standard markdown `\\`\\`\\`json \\`\\`\\` ` blocks. Output MUST be an array containing EXACTLY this JSON structure:\\n\\n```json\\n{\\n  \\\"components\\\": [\\n    {\\n      \\\"filename\\\": \\\"Scene1.tsx\\\",\\n      \\\"code\\\": \\\"export const SceneComponent: React.FC = () => { return <AbsoluteFill></AbsoluteFill>; }\\\"\\n    }\\n  ]\\n}\\n```"
+        }
+      },
+      "id": "8f55d3a1-732c-4b4f-98d1-6f3ea28c8550",
+      "name": "AI Scene Component",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -14528,
+        8960
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $input.item.json.output || $input.item.json.text || \"\";\ntry {\n  let cleanText = text.replace(/^\\s*\\x60\\x60\\x60json/im, '').replace(/\\x60\\x60\\x60\\s*$/im, '').trim();\n  const parsed = JSON.parse(cleanText);\n  \n  let component;\n  if (parsed.components && Array.isArray(parsed.components) && parsed.components.length > 0) {\n      component = parsed.components[0];\n  } else if (Array.isArray(parsed) && parsed.length > 0) {\n      component = parsed[0];\n  } else {\n      component = parsed;\n  }\n  \n  if (component.filename && component.code) {\n      return { json: { sceneComponent: component } };\n  }\n  throw new Error(\"Missing filename or code\");\n} catch (e) {\n  return { json: { sceneComponent: { filename: 'SceneError.tsx', code: '/* Error: ' + e.message + ' */\\n/*\\n' + text + '\\n*/' } } };\n}"
+      },
+      "id": "2ca512d2-b919-4a40-ad8c-85684ff20ffb",
+      "name": "Parse Scene",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -14080,
+        9120
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-pro-preview",
+        "options": {}
+      },
+      "id": "d99d875f-1419-46f1-a7f2-ca28036a089d",
+      "name": "Google Gemini Chat Model Scene",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -14560,
+        9328
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "p0VinvGfRPPCMBD2",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const allScenes = [];\nlet runIndex = 0;\n\n// Loop through every execution \"run\" of the Parse Scene node\nwhile (true) {\n    try {\n        // Grab the items from the specific loop iteration\n        const runItems = $items('Parse Scene', 0, runIndex);\n        if (!runItems || runItems.length === 0) break;\n        \n        // Push the Scene component data into our master array\n        allScenes.push(runItems[0].json.sceneComponent);\n        runIndex++;\n    } catch (e) {\n        // No more runs found, exit loop!\n        break; \n    }\n}\n\nreturn { json: { allScenes: allScenes } };\n"
+      },
+      "id": "6fb30fed-d883-444e-9579-2c5a8f07c3ca",
+      "name": "Merge Loop Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -14784,
+        8528
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Scenes: {{ JSON.stringify($json.allScenes.map(s => s.filename)) }}",
+        "options": {
+          "systemMessage": "=You are an Elite React Video Composer.\nYour task is to orchestrate multiple Scene components into a final Remotion `Main.tsx` composition.\nYou will be provided with:\n1. A list of generated scene filenames and their component exports.\n2. The durations of each scene.\n3. The overall video configuration.\n\nOutput ONLY pure, raw TypeScript/React code (TSX). Do not use Markdown formatting or include any conversational text.\n\nRequirements:\n- Export the root component exactly as: `export const RemotionRoot: React.FC = () => { ... }`\n- Import all the scene components exactly as named, e.g., `import { SceneComponent as Scene1 } from './Scene1';`\n- Use `<Sequence>` or `<Series>` from 'remotion' to chain the scenes together consecutively.\n- Use `<Composition>` if you want to define the compositions, but actually `RemotionRoot` is the component that will be passed to `registerRoot`. So `RemotionRoot` should return either a `<Composition>` or just the composed scenes wrapped in an empty fragment if the `<Composition>` is declared elsewhere. Wait, the server's `index.ts` does:\n  `import { RemotionRoot } from './Main'; registerRoot(RemotionRoot);`\n  Therefore, `RemotionRoot` MUST return a `<Composition>` tag! Example:\n  ```tsx\n  export const RemotionRoot: React.FC = () => {\n    return (\n      <Composition\n        id=\"MainVideo\"\n        component={MyMainVideoComponent}\n        durationInFrames={TOTAL_FRAMES}\n        fps={30}\n        width={1920}\n        height={1080}\n      />\n    );\n  };\n  ```\n  Inside `MyMainVideoComponent`, you sequence `Scene1`, `Scene2`, etc.\n- Handle background music using `<Audio>` if provided.\\n\\nCRITICAL: You MUST output the code wrapped in standard markdown `\\`\\`\\`json \\`\\`\\` ` blocks. Output MUST be an array containing EXACTLY this JSON structure:\\n\\n```json\\n{\\n  \\\"components\\\": [\\n    {\\n      \\\"filename\\\": \\\"Main.tsx\\\",\\n      \\\"code\\\": \\\"export const RemotionRoot: React.FC = () => { return <AbsoluteFill></AbsoluteFill>; }\\\"\\n    }\\n  ]\\n}\\n```"
+        }
+      },
+      "id": "7a332a12-c6f9-4b0e-be3c-f4280beacb3f",
+      "name": "AI Main Component",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -14608,
+        8528
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $input.item.json.output || $input.item.json.text || \"\";\nlet mainCode = '';\ntry {\n  let cleanText = text.replace(/^\\s*\\x60\\x60\\x60json/im, '').replace(/\\x60\\x60\\x60\\s*$/im, '').trim();\n  const parsed = JSON.parse(cleanText);\n  let component;\n  if (parsed.components && Array.isArray(parsed.components) && parsed.components.length > 0) {\n      component = parsed.components[0];\n  } else if (Array.isArray(parsed) && parsed.length > 0) {\n      component = parsed[0];\n  } else {\n      component = parsed;\n  }\n  mainCode = component.code || \"/* Empty code */\";\n} catch (e) {\n  mainCode = '// Parse Error: ' + e.message + '\\n/* RAW OUTPUT:\\n' + text + '\\n*/';\n}\n\n// Safely grab the scenes array from the earlier Merge node!\nconst mergeItems = $('Merge Loop Data').all();\nlet scenes = [];\nif (mergeItems.length > 0 && mergeItems[0].json.allScenes) {\n    scenes = [...mergeItems[0].json.allScenes];\n}\n\nscenes.push({ filename: 'Main.tsx', code: mainCode });\nreturn { json: { files: scenes } };\n"
+      },
+      "id": "d97c6e0a-0590-49dd-957b-80b19c311e20",
+      "name": "Parse Main",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -14224,
+        8528
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-pro-preview",
+        "options": {}
+      },
+      "id": "414671f2-d648-4817-a897-788a6cbec605",
+      "name": "Google Gemini Chat Model Main",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -14624,
+        8688
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "p0VinvGfRPPCMBD2",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return $json.script.scenes.map(s => ({ json: { scenes: s } }));"
+      },
+      "id": "26ef5ba2-9310-4548-b30f-31dc55c0a6d2",
+      "name": "Explode Scenes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -15264,
+        8752
+      ]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "9026019566",
+        "tableName": "remotion_scene_history"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        -14272,
+        9328
+      ],
+      "id": "5600c67b-b85f-4af1-8667-37e4db16a4ef",
+      "name": "Postgres Chat Memory",
+      "credentials": {
+        "postgres": {
+          "id": "LleZAcgvYN3TEfl9",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Receive Prompt": [
+      {
+        "json": {
+          "brand": "Anagata IT Solutions",
+          "prompt": "A high-energy, futuristic AI automation showcase animation. Scene opens with a dark digital grid environment, glowing data streams flowing. Text appears: 'Businesses are drowning in manual work...' Fast glitch transition. Show chaotic business scenes: unread messages, missed leads, slow websites. Cut to AI transformation — everything turns sleek, automated, glowing blue UI. Show AI chatbot instantly replying to leads, website building itself in seconds, automated social media posts being generated, analytics dashboards lighting up. Dynamic text overlays: 'AI Websites in Minutes', '24/7 AI Chatbots', 'Automated Content Engine', 'Zero Missed Leads'. Transition into smooth cinematic product-style showcase of services as floating UI cards. Add motion graphics of funnels, pipelines, and conversions increasing. Final powerful hook: 'Let AI Run Your Business'. End with CTA screen: 'Anagata IT Solutions — Automate. Scale. Dominate.' with glowing futuristic typography.",
+          "duration": 20,
+          "fps": 30,
+          "width": 1080,
+          "height": 1920
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Receive Prompt": {
+      "main": [
+        [
+          {
+            "node": "Set Defaults",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Defaults": {
+      "main": [
+        [
+          {
+            "node": "AI Generate Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Script": {
+      "main": [
+        [
+          {
+            "node": "Explode Scenes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Submit Render": {
+      "main": [
+        [
+          {
+            "node": "Save Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Job": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Check Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Status": {
+      "main": [
+        [
+          {
+            "node": "Route Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Status": {
+      "main": [
+        [
+          {
+            "node": "Loop Back",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Download MP4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Can Retry",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [],
+        []
+      ]
+    },
+    "Loop Back": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Can Retry": {
+      "main": [
+        [
+          {
+            "node": "AI Fix Code",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fail Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Fix": {
+      "main": [
+        [
+          {
+            "node": "Resubmit Render",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resubmit Render": {
+      "main": [
+        [
+          {
+            "node": "Update Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Job": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download MP4": {
+      "main": [
+        [
+          {
+            "node": "Send Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Response": {
+      "main": [
+        [
+          {
+            "node": "Cleanup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Generate Script",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Structured Output Parser",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Generate Script": {
+      "main": [
+        [
+          {
+            "node": "Parse Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Fix Code",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Structured Output Parser2",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Fix Code": {
+      "main": [
+        [
+          {
+            "node": "Extract Fix",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Generate Script",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser2": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Fix Code",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scene Loop": {
+      "main": [
+        [
+          {
+            "node": "Merge Loop Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Current Scene",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Current Scene": {
+      "main": [
+        [
+          {
+            "node": "AI Scene Component",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Scene Component": {
+      "main": [
+        [
+          {
+            "node": "Parse Scene",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Scene": {
+      "main": [
+        [
+          {
+            "node": "Scene Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model Scene": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Scene Component",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Loop Data": {
+      "main": [
+        [
+          {
+            "node": "AI Main Component",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Main Component": {
+      "main": [
+        [
+          {
+            "node": "Parse Main",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Main": {
+      "main": [
+        [
+          {
+            "node": "Submit Render",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model Main": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Main Component",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Explode Scenes": {
+      "main": [
+        [
+          {
+            "node": "Scene Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Scene Component",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "93ee956e-65e6-42b4-aa8c-d01fe3362a8d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "faaefe2c5c2391acefb232f198fc4136e5862f50b6e4b109093cdec94fb15987"
+  },
+  "id": "cogGY1Tq5Wzp3Dqe",
+  "tags": []
+}
